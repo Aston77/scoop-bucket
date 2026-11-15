@@ -303,10 +303,13 @@ value here are there.
   is printed.
 - [ ] **Step 2 (owner):** GUI database cleanup with "remember deleted content" on. Expected: about 75,092
   entries removed, about 495 tombstones kept. Record the counts from the log.
-- [ ] **Step 3 (owner):** Phase 1 scan, using the current settings (6 GIFs to fingerprint, plus the AI passes).
-  Pause/resume is allowed. Record the duration and results in the install log.
-- [ ] **Step 4:** Phase 2 later. The owner turns off `FilterByFileSize` in the GUI (339 mp4 > 50 MB, about 33 GB).
-  Out of scope for completion.
+- [ ] **Step 3 (owner):** Phase 1 scan with the 2026-11-08 scan profile (`docs\SETUP.md`, "Scan profile for the
+  phase 1 run"; includes the files over 50 MB, so the old phase 2 is part of it). Run it in 16 chunks by the first character of the
+  GUID file names (`FilePathContainsTexts`, see "Chunking" in SETUP.md; scan + compare fills every layer for the
+  chunk, the dense pass included), then restore the patterns and run one final compare over all of `D:\Media\archive`. Pause/resume is allowed. Record durations and results in the
+  install log.
+- [ ] **Step 4:** Turn `AlwaysRetryFailedSampling` back off. Review the pHash-only and AI-partial groups (bug #947)
+  and retune on a few folders if needed (compare only, no file reading).
 
 ### Task 10: LosslessCut and CloudCompare
 

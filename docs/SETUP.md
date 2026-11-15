@@ -141,6 +141,72 @@ real backup of the old-format data until the cut-over is proven.**
   (The earlier "5,826 unfingerprinted" also counted quarantine.) The expensive remaining work is the AI passes,
   not fingerprinting. Dense keyframe sampling for visual partial detection has covered 49,270 videos so far.
   It reads each video, but it checkpoints (`ScanEngine_AiPartial.cs`), so it can be done in pieces.
+- **Scan profile for the phase 1 run (owner, 2026-11-08).** From a review of the VDF source at the installed
+  build (4ab0e82, 2026-10-09), the README and the GitHub issues/discussions. The archive is mostly unique media,
+  with re-encodes and a fair number of short clips cut from longer videos; probably not dominated by look-alike
+  scenes.
+  - `ThumbnailCount` stays **10**. Frames sit at k/11 of the duration; any other count uses new positions and
+    re-reads every file. 10 frames make whole-file matching stricter (#431, #661) but do nothing for clips:
+    frame *i* is only compared with frame *i* (#833).
+  - `FilterByFileSize` **off**: phase 2 is folded into this run, which saves a second full compare later. Count on
+    2026-11-08: 575 mp4 > 50 MB (56 GB; 339 of them not yet fingerprinted) and also 1,309 GIFs > 50 MB (99 GB).
+    VDF treats GIFs as images (one frame, no audio or dense pass), so the big GIFs are cheap.
+  - `AlwaysRetryFailedSampling` **on for this run only**, then off (retries the 1,716 thumbnail-error entries;
+    left on, every run re-decodes files that fail again).
+  - `CombineGrayPHash` **on**, `PHashSampleRatioPercent` **80** (pHash only adds a match when 8 of 10 frames pass
+    on their own, at most 5 of 64 bits off each at 92%). pHash is free (built from the stored frames) and catches
+    re-encodes with changed colour/brightness; it is coarser and ignores the black/white-pixel setting. Matches are
+    badged per algorithm: judge the pHash-only groups after the first compare and retune the ratio.
+  - Partial clips (audio): `PartialClipMinRatioPercent` **5**, `PartialClipSimilarityThresholdPercent` **88**,
+    `PartialClipRequireVisualMatch` on, `PartialClipVisualThresholdPercent` **90**. A middle version of the
+    developer's #737 profile (2-5 / 88-90 / 90). Lower ratio = more candidate pairs, and the visual check reads
+    1-3 frames from both files of each pair.
+  - `AiPartialHitPercent` stays **89**. It only acts in the matching step (cached data, CPU only), so it never
+    changes the expensive dense reading. Code calibration: true clip matches score 0.89-0.95 per frame, so raising
+    it hides real clips, and those losses are invisible. Open bug **#947** (filed against this exact build): AI
+    partial pairs have no visual check and a weak 4-hit offset rule, so unrelated look-alike videos can pair.
+    After the first pass, review a sample of the AI-partial groups. If unrelated pairs are common, rerun the compare
+    on a few folders at 90-92 and keep the level that drops them. The pair diagnostic does not cover this path.
+  - Unchanged: `AiPercent` 94, `Percent` 92, `PercentDurationDifference` 20, flipped compare on, ignore
+    black/white on, `MaxSamplingDurationSeconds` 0.
+  - Timing test 2026-11-08 (vdf-cli on a scratch DB copy, five 1/256 slices of about 900 files each):
+    `HardwareAccelerationMode` stays 6 (cuda vs none made no measurable difference: the dense pass decodes on
+    the CPU and only 10-40 files per slice needed new frames). `HddMaxDegreeOfParallelism` **2**: dense pass
+    0.15 s/video at 1, 0.09 at 2, 0.08 at 3. Per slice: 10-40 AI embeddings backfilled, about 660 dense
+    embeddings computed (about 20% already cached). Fixed cost per run: file list 1.5-3 min (6 s when the
+    folder listing is cached), about 25 s pass over all 910,201 DB entries, about 15 s DB load/save.
+    Estimate: 25-35 min per 1/16 chunk, 7-9 h for all 16, plus the final compare.
+  - **Bug (build 4ab0e82, still in upstream HEAD 2026-11-09): a deleted file in the results aborts the whole
+    scan.** After the compare, `BackfillTrackLanguages` looks each result up with `new FileEntry(path)`, which
+    reads `FileInfo.Length` before the `File.Exists` check, so a tombstone in any group throws
+    `FileNotFoundException` and the results are lost (seen 2026-11-09 after a 2 h 48 min whole-DB compare).
+    Workaround: turn `RememberDeletedContent` off (and `IncludeNonExistingFiles` off) for any run whose
+    results you need. Missing files are then left out of the compare; nothing is deleted from the DB (only
+    "Clean database" removes entries) and complete files are still skipped (frames and embeddings are checked
+    per position). Turn it back on before any database cleanup, so tombstones are preserved.
+  - Whole-DB classic compare (grayscale + pHash, AI off), 224,631 videos, 16 matching workers: 2 h 46 min,
+    vdf-cli memory flat at 3.3-3.5 GB. Matches: 7,492 by both algorithms, 7,311 grayscale only, 157 pHash only.
+  - vdf-cli gotcha: every registered option applies its CLI default when omitted, even with `-s settings.json`
+    (`SharedOptions.ApplyToSettings`), e.g. `--percent` 96, `--include-images` off, `--hardware-accel` none.
+    Pass all of them explicitly. The CLI reads the core `Settings` format (`IncludeList`, `BlackList`,
+    `CombineGrayscaleAndPHash`, fractions for ratios), not the GUI's `Settings.json`.
+  - Don't move or rename archive folders until the AI passes are done: the main DB relinks moved files (OsHash),
+    but `UnionEmbeddings.db` and `DenseEmbeddings.db` are keyed by path + size + mtime, so a move means recomputing.
+  - Where the work happens: the **scan** step does the per-file analysis (probe, 10 frames, AI-matching embeddings
+    from the same frames, audio fingerprint) and skips complete entries without opening them. The **compare**
+    step correlates, but also reads files twice: the dense keyframe pass (`ScanForPartialDuplicatesVisual`,
+    whole-file keyframe decode, cached per file, checkpointed every 5 min; skips videos already grouped by the
+    earlier phases) and the audio partial-clip visual check (not cached).
+  - Archive (count 2026-11-08): 233,567 files, 912 GB in 20 day folders under `D:\Media\archive\2026`; 226,128 of
+    them in three flat folders (03-02, 03-03, 03-04; 03-03 alone 125,505 media files, no subfolders). Average file
+    <= 50 MB is 3.3 MB, so per-file overhead, not reading, dominates the run time. File names are GUIDs.
+  - **Chunking:** folders can't split the work, file names can. `FilePathContainsTexts` is matched against the
+    full path with `FileSystemName.MatchesSimpleExpression`, where `*` also crosses `\` and a lone `\`
+    escapes the next character (`*\0*.mp4` matches any path with a 0 in it). Anchor on the GUID shape, with
+    `\\` for a literal backslash: `*\\0???????-????-*.mp4; *\\0???????-????-*.mov; *\\0???????-????-*.gif`
+    selects names starting with 0 (tested; the day folders such as `\03-03\` can't match). 16 chunks, 14,462 to
+    14,749 files each; all names are GUIDs (counted 2026-11-08). Restore the patterns to
+    `*.gif; *.mp4; *.mov` for the final full compare.
 - Later analysis (discussion #737, short clip → which long source). It needs **no new scan**:
   - Min clip ratio 2–5 %, audio similarity 88–90 % and visual similarity 90 % are compare-time thresholds.
   - pHash is computed from the stored grayscale fingerprints; 228,030 of 233,513 entries already carry it.
@@ -187,8 +253,9 @@ Long VDF scans need not be one marathon:
   are persisted on cancel and on error too. A rescan skips files whose fingerprints are already stored.
 - **Batching by folder:** scan the archive a few month folders at a time by changing Includes. Already-done
   folders cost only a quick listing.
-- **Unattended hashing:** `vdf-cli scan --db C:\Tools\data\vdf --include <folder> ...` builds fingerprints and AI
-  embeddings without comparing (`compare` is a separate step). It suits a nightly scheduled task working through
+- **Unattended hashing:** `vdf-cli scan --db C:\Tools\data\vdf --include <folder> ...` builds fingerprints and AI-matching
+  embeddings without comparing (`compare` is a separate step). Not the dense keyframe pass for `--ai-partial`:
+  it runs inside compare (`ScanForPartialDuplicatesVisual`, checked in the source 2026-11-08). It suits a nightly scheduled task working through
   a folder list, with `--parallelism 1` for the USB disk and the same AI options as the GUI (`--ai-matching`,
   `--ai-partial`, partial-clip options). The GUI also has a built-in scheduled scan (`EnableScheduledScan`,
   `ScheduledScanTime`).
@@ -360,6 +427,18 @@ None. Scan scope and CloudCompare decided by the owner 2026-11-07.
   once to count and again after the confirm. This build doesn't disable the button while it runs, so a double
   click starts two counts (cancelling the second dialog is harmless).
 - Faulty post-cleanup snapshot 20261108-081845 deleted (owner OK); kept: 20261107-225346 (pre-cleanup).
+
+### 2026-11-08: CloudCompare beta3 (Remaining work item 1)
+
+- Owner downloaded `CloudCompare_v2.14.beta_bin_x64.7z` (97,064,915 B, 2026-11-08) from cloudcompare.org.
+  `Update-CloudCompare.ps1` installed it to `C:\Tools\CloudCompare\v2.14.beta3` (196 files, 390,979,572 B), all six
+  smoke tests passed, and `current` now points at it. `v2.14.beta-2026-09-26` kept for rollback.
+- The version name comes from the newest GitHub pre-release tag: neither the archive name, the exe (no version
+  resource) nor `CHANGELOG.md` ("v2.14.beta (???)") names beta3. The exe is dated 2026-11-07 (old one 2026-09-26),
+  so it is a newer build. The owner checked Help → About: no "beta3" there either, but it shows the date 2026.11.07.
+- Gotcha: a shell started before the Scoop install lacks `C:\Tools\scoop\shims` on PATH, so the script stops with
+  "7z not found". Open a new shell (or prepend the shims folder) and rerun.
+- `mcp__cloudcompare__get_cloudcompare_info`: `C:\Tools\CloudCompare\current\CloudCompare.exe`, ready.
 
 ### 2026-11-15: vdf 4.1.20261115.1145 (upstream e2e163e), FFmpeg 8 → 9
 

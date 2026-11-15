@@ -16,12 +16,8 @@ Start here in a new session. The design is `docs\SETUP.md` (top part) and the pl
 
 ## Remaining work
 
-1. **CloudCompare beta3.** The owner downloads the Windows build from cloudcompare.org in a browser (scripted
-   downloads get 403; GitHub releases carry source only). Then run
-   `pwsh -NoProfile -File C:\Tools\scoop-bucket\tools\Update-CloudCompare.ps1 <archive>`. The version defaults to the
-   newest GitHub pre-release tag (`v2.14.beta3`). It installs to `C:\Tools\CloudCompare\v2.14.beta3`, runs six
-   smoke tests and flips `current` only if all pass. Afterwards check `mcp__cloudcompare__get_cloudcompare_info` and
-   log the result in `docs\SETUP.md`. Old folder `v2.14.beta-2026-09-26` stays for rollback.
+1. **CloudCompare beta3: done 2026-11-08.** Installed to `C:\Tools\CloudCompare\v2.14.beta3`, six smoke tests passed,
+   `current` flipped; logged in `docs\SETUP.md`. Old folder `v2.14.beta-2026-09-26` stays for rollback.
 2. **Task 9 step 3: phase 1 scan (owner runs it in the GUI).** Before it: VDF closed, D: mounted, take a snapshot
    (`Save-VdfSnapshot -DataFolder C:\Tools\data\vdf -SnapshotRoot C:\Tools\data\vdf-snapshots`). Optionally turn on
    "always retry failed sampling" so the 1,716 thumbnail-error entries (folders 02-26 to 03-25, from the old
@@ -61,3 +57,13 @@ Start here in a new session. The design is `docs\SETUP.md` (top part) and the pl
 2. Setup-screen folder counting stats every file (`new FileInfo(file).Length`); use the enumeration's
    `FileInfo`, skip drives classified slow, or persist the count.
 3. "Prune ghost entries" can run twice at once (button not disabled; command created per property access).
+4. **Filed 2026-11-09 as https://github.com/0x90d/videoduplicatefinder/issues/950.** A tombstone in the results aborts the scan: `BackfillTrackLanguages` builds `new FileEntry(path)` (reads
+   `FileInfo.Length`) before its `File.Exists` check. Look the entry up by path without stat-ing the file.
+   Details in `docs\SETUP.md` (2026-11-09).
+
+## VDF testing and extension work
+
+Since 2026-11-11 this lives in its own repo, `C:\Tools\vdf-lab` (test scripts, prototypes, upstream evidence;
+large test data in `C:\Tools\data\vdf-lab`). First project: GIF sequence matching,
+`C:\Tools\vdf-lab\docs\plans\2026-11-11-gif-sequence-matching.md`. This repo keeps the install, update,
+snapshot and scan-profile side.
