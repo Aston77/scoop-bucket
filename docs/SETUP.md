@@ -360,3 +360,26 @@ None. Scan scope and CloudCompare decided by the owner 2026-11-07.
   once to count and again after the confirm. This build doesn't disable the button while it runs, so a double
   click starts two counts (cancelling the second dialog is harmless).
 - Faulty post-cleanup snapshot 20261108-081845 deleted (owner OK); kept: 20261107-225346 (pre-cleanup).
+
+### 2026-11-15: vdf 4.1.20261115.1145 (upstream e2e163e), FFmpeg 8 → 9
+
+- Upstream since 4ab0e82 (15 commits): FFmpeg native binding moved to FFmpeg 9 (d5bb005), ffmpeg/ffprobe children
+  die with VDF (9929aee), video bitrate falls back to the container's (#940), .NET 11, Russian locale, selection
+  preset fix (#929). No change to `ScanEngine*` or the frame-grab logic.
+- Before: VDF closed; `Save-VdfSnapshot` found the data unchanged since `vdf-snapshots\20261109-043002`, which is the
+  rollback point. The FFmpeg 8.1.2 `bin` (10 files, SHA256-identical) was copied to
+  `C:\Tools\data\vdf-lab\ffmpeg-8.1.2` so the GIF lab's Phase 1–2 runs stay reproducible.
+- Owner updated `vdf` in UniGetUI. `current` → `4.1.20261115.1145`; `bin` and `ai` junctions intact,
+  `Settings.json` still the hard link (unchanged since 11-08). `4.1.20261009.1645` kept for rollback.
+- First GUI start: log warned "The FFmpeg libraries in '...\current\bin' are FFmpeg 8, but the native binding needs
+  FFmpeg 9"; owner accepted the download. `bin` now holds BtbN `n9.0.2-57-gd838f9f9ae-20261115` shared
+  (`avcodec-63`, `avdevice-63`, `avfilter-12`, `avformat-63`, `avutil-61`, `swresample-7`, `swscale-10`, three exes).
+  VDF removed exactly the seven FFmpeg 8 DLLs. "Previously scanned files imported. 910,201 files"; no AI download
+  (model and runtime files keep their dates).
+- `Invoke-VdfPostUpdateCheck` (VDF closed): `vdf 4.1.20261115.1145 commit e2e163e data=OK ai=OK`.
+- Not yet seen: the native binding loads only at scan start. On the next scan, a log with no FFmpeg warning or
+  "Cannot find FFmpeg libraries" means it loaded.
+- General-purpose FFmpeg is separate: winget `Gyan.FFmpeg` 9.0.2 (static `full_build`, on PATH, updates freely).
+  VDF looks in its own `bin` first, so the two never mix while `bin` is populated. Gotcha (UniGetUI, 2026-11-08):
+  installing `Gyan.FFmpeg` 9.0.2 and then uninstalling the old 8.0.1 entry left neither (both apparently shared one package folder); reinstall and check
+  `winget list Gyan.FFmpeg`.
