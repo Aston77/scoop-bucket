@@ -207,6 +207,17 @@ real backup of the old-format data until the cut-over is proven.**
     selects names starting with 0 (tested; the day folders such as `\03-03\` can't match). 16 chunks, 14,462 to
     14,749 files each; all names are GUIDs (counted 2026-11-08). Restore the patterns to
     `*.gif; *.mp4; *.mov` for the final full compare.
+  - **Revised 2026-11-15 (after chunks 0 and 1): videos only, `IncludeImages` off.** The archive holds 909,717
+    files, 667,657 of them `.jpg` (plus 4,795 `.png`, 3,663 `.webp`); the 233,567 above counted media only.
+    Every scan runs `InvalidEntry` on all 910,201 DB entries, and it calls `File.Exists` *before* the path
+    filter (`ScanEngine.cs`, e2e163e), so each chunk stats every still image only to skip it. Measured with VDF
+    closed: listing the archive 86 s, `File.Exists` on every file 2,094 s (about 2.3 ms each, serial).
+    "Image files are disabled" is the first check, so with images off they are skipped before any disk access.
+    GIFs are images to VDF and never match videos, so they get their own run. New order: chunks `0`-`f` with
+    patterns `*\<c>???????-????-*.mp4; *\<c>???????-????-*.mov` and `IncludeImages` off (chunks 0 and 1 ran
+    with images on and `.gif` in the pattern); then one GIF run (`IncludeImages` on, pattern `*.gif`, 5,036
+    files); then the final compare over all videos with `IncludeImages` off and patterns `*.mp4; *.mov`. Image
+    entries stay in the DB, only skipped.
 - Later analysis (discussion #737, short clip → which long source). It needs **no new scan**:
   - Min clip ratio 2–5 %, audio similarity 88–90 % and visual similarity 90 % are compare-time thresholds.
   - pHash is computed from the stored grayscale fingerprints; 228,030 of 233,513 entries already carry it.
@@ -462,3 +473,25 @@ None. Scan scope and CloudCompare decided by the owner 2026-11-07.
   VDF looks in its own `bin` first, so the two never mix while `bin` is populated. Gotcha (UniGetUI, 2026-11-08):
   installing `Gyan.FFmpeg` 9.0.2 and then uninstalling the old 8.0.1 entry left neither (both apparently shared one package folder); reinstall and check
   `winget list Gyan.FFmpeg`.
+
+### 2026-11-15: phase 1 scan, chunks 0 and 1 (Task 9 step 3)
+
+- Settings written into `Settings.json` with VDF closed (in place, hard links kept): the 2026-11-08 scan profile,
+  `HddMaxDegreeOfParallelism` 2, `RememberDeletedContent` off (#950). Backups next to it:
+  `Settings.pre-chunks-20261115.json`, `Settings.after-chunk0-20261115.json`, `Settings.after-chunk1-20261115.json`.
+  Logs kept as `C:\Tools\data\vdf-snapshots\log-chunk<c>-20261115.txt`.
+- Chunk 0: 1 h 37 min (file list 3 min 18 s, gathering 1 h 07 min, compare ~26 min); 14,300 files; 28 + 160 + 0
+  classic matches; 342 partial-clip assignments. The partial-clip visual gate ran with `MaxDegreeOfParallelism`
+  -1 (unlimited; the gate uses it, not the HDD cap): 1,036 "FFmpeg timed out" on 643 files in two minutes,
+  native binding off after 5 failures. The files are fine (frame grab 0.2-0.5 s each by hand). A pair whose frames
+  all fail passes on audio alone (`comparisons == 0` returns true), so chunk 0's partial clips are mostly
+  unverified; the final compare redoes them.
+- Fix: `MaxDegreeOfParallelism` 2. Chunk 1: 1 h 28 min (file list 1 min 56 s, gathering 58 min, compare 27.5 min);
+  14,486 files, 180 groups / 481 items; 0 timeouts; visual gate kept 37/734 in round 1; 53 partial-clip and 26
+  AI-partial assignments; dense embeddings 3,047 cached, 10,367 computed, 16 failed. Native binding went to process
+  mode at 19:58 after 5 failures among the retried `03-02` files; gathering was not slower for it.
+- FFmpeg 9 native binding confirmed working (decodes natively until the retry files trip the 5-failure switch).
+- Closing the GUI writes `C:\Tools\data\vdf\backup.scanresults` (reloaded at the next start, replaced by the next
+  scan) and leaves empty `scan-inflight-*.txt` journals (537 after chunk 0; empty = nothing in flight).
+- Gathering time traced to the per-entry `File.Exists` (see "Revised 2026-11-15" under Chunking). From chunk 2 on:
+  `IncludeImages` off, videos only.
