@@ -1,4 +1,4 @@
-# Handoff: portable tools (2026-11-08)
+# Handoff: portable tools (2026-11-08, updated 2026-11-20)
 
 Start here in a new session. The design is `docs\SETUP.md` (top part) and the plan is
 `docs\plans\2026-11-07-portable-tools.md`. Everything done so far is in the "Install log" at the end of
@@ -18,12 +18,18 @@ Start here in a new session. The design is `docs\SETUP.md` (top part) and the pl
 
 1. **CloudCompare beta3: done 2026-11-08.** Installed to `C:\Tools\CloudCompare\v2.14.beta3`, six smoke tests passed,
    `current` flipped; logged in `docs\SETUP.md`. Old folder `v2.14.beta-2026-09-26` stays for rollback.
-2. **Task 9 step 3: phase 1 scan (owner runs it in the GUI).** Before it: VDF closed, D: mounted, take a snapshot
-   (`Save-VdfSnapshot -DataFolder C:\Tools\data\vdf -SnapshotRoot C:\Tools\data\vdf-snapshots`). Optionally turn on
-   "always retry failed sampling" so the 1,716 thumbnail-error entries (folders 02-26 to 03-25, from the old
-   FFmpeg timeouts) are retried. After it, read `C:\Tools\scoop\apps\vdf\current\log.txt` and record: duration,
-   results, that the native FFmpeg binding loaded from `bin` and that no AI download happened (this build logs
-   neither at startup). Pause/resume is safe (checkpoints every 5 min).
+2. **Task 9 step 3, phase 1 scan: fingerprinting done 2026-11-18** (all videos, in chunks; install log
+   "2026-11-15/18"). Snapshot `C:\Tools\data\vdf-snapshots\20261120-122059`. Next, in order:
+   - **GIF run** (owner, GUI): `IncludeImages` on, pattern `*.gif` (existence checks on all ~910k entries come back,
+     ~35 min, plus 5,036 GIFs).
+   - **Triage probe T1** (vdf-lab `docs/procedures/quality-variant-triage.md` §0): `vdf-cli compare` on a scratch
+     DB copy, one letter, check settings are honoured and what the JSON holds. T2/T3 (audio gate) wait for
+     owner-known examples of replaced audio.
+   - Then the classic-only triage compare (S1) over all videos; it replaces the planned "final full compare".
+   - `Settings.json` is still in fill mode (pattern e+f, retry failed sampling on, `RememberDeletedContent` off).
+     Turn `RememberDeletedContent` on before any deletion (#950).
+   - 6 empty `scan-inflight-*.txt` in `C:\Tools\data\vdf` can be deleted (VDF closed).
+   - Bucket commits are local; `git pull --rebase` before pushing (Excavator commit on origin).
 3. **Task 9 step 4 (later, out of scope):** phase 2, the owner turns off `FilterByFileSize` (339 mp4 > 50 MB).
 4. **Task 11 (owner go-ahead required):** after the phase 1 scan, `robocopy /MOVE` the four Downloads folders
    (`GUI-win-x64`, `GUI-win-x64_Backup`, `GUI-win-x64 - Copy`, `LosslessCut-win-x64`) and
@@ -52,6 +58,8 @@ Start here in a new session. The design is `docs\SETUP.md` (top part) and the pl
   starting/stopping GUI apps; hand those to the owner.
 
 ## Draft upstream issues (offered, not written)
+
+Issues found during the scans (U1–U6) are tracked in `C:\Tools\vdf-lab\docs\upstream\CANDIDATES.md`.
 
 1. GUI "Clean database" runs without tombstone preservation until a scan has started (495 tombstones lost here).
 2. Setup-screen folder counting stats every file (`new FileInfo(file).Length`); use the enumeration's

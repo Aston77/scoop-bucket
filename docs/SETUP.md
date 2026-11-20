@@ -495,3 +495,40 @@ None. Scan scope and CloudCompare decided by the owner 2026-11-07.
   scan) and leaves empty `scan-inflight-*.txt` journals (537 after chunk 0; empty = nothing in flight).
 - Gathering time traced to the per-entry `File.Exists` (see "Revised 2026-11-15" under Chunking). From chunk 2 on:
   `IncludeImages` off, videos only.
+
+### 2026-11-15/18: phase 1 scan, chunks 2 to f, all videos fingerprinted (Task 9 step 3)
+
+- All runs: videos only (`IncludeImages` off), `MaxDegreeOfParallelism` 2, native binding on, results not saved
+  (answer No on close). Logs: `C:\Tools\data\vdf-snapshots\log-chunk<run>-<date>.txt` (`2`, `3`, `45`, `67`, `8d`,
+  `ef`). Settings backups next to `Settings.json`: `Settings.after-chunk3-20261116.json`,
+  `Settings.after-chunk67-20261117.json`.
+- Run size changed twice. 2026-11-16: pairs of letters (saves the fixed ~13 min file list + existence checks once
+  per pair). 2026-11-17: 8 to d in one unattended overnight run (12 patterns), e+f last. Per-run compare work
+  grows with the square of the run size, so bigger runs are not cheaper in total; they only need fewer sittings.
+
+| Run | Date | Total | File list | Gathering | Compare | Files | Groups / items | Gray fail | Dense fail |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 | 11-15 | 47 min | — | 10 min | — | 14,004 | 174 / 461 | — | — |
+| 3 | 11-16 | 44 min | 3 min 17 s | 10 min 02 s | 30 min 17 s | 13,982 | 185 / 500 | 29 | 12 |
+| 4+5 | 11-16 | 1 h 35 min | 3 min 55 s | 15 min 25 s | 1 h 15 min | 28,217 | 567 / 1,438 | 45 | 26 |
+| 6+7 | 11-16/17 | 1 h 30 min | 3 min 44 s | 15 min 19 s | 1 h 11 min | 28,220 | 540 / 1,400 | 47 | 28 |
+| 8–d | 11-17/18 | 5 h 16 min | 2 min 53 s | 18 min 36 s | 4 h 54 min | 84,841 | 3,224 / 8,326 | 134 | 77 |
+| e+f | 11-18 | 1 h 26 min | 3 min 18 s | 10 min 08 s | 1 h 12 min | 28,413 | 521 / 1,341 | 37 | 25 |
+
+- Compare breakdown of the 8–d run (for estimating the final compare): classic 16 min; partial-clip pairs 51 min
+  (1.98 billion pairs, 66,025 videos) then visual gate 1 h 52 min (285 re-verification rounds, 1,399
+  assignments); AI dense embeddings 1 h 46 min (57,758 computed); AI partial pair check 3 min (2.68 billion pairs,
+  693 assignments). Partial-clip pairs: 58M at 11k videos, 232M at 22.6k, 1.98B at 66k. Memory peak 6.8 GB.
+- 0 FFmpeg timeouts in every run. Every run switched native → process mode once, tripped by low-frame-rate
+  files. "Gray fail": mostly 1–2 fps slideshow videos (vdf-lab `docs/upstream/CANDIDATES.md` U2). "Dense fail":
+  3–8 s clips (U4). Both are retried or skipped harmlessly.
+- Thumbnail loading after "Scan done" took 10 min to 3 h (8–d); it only feeds the results view, so close VDF
+  at "Scan done".
+- VDF has no incremental compare (every compare is all-vs-all in scope; U6), so the "final full compare" is
+  replaced by the staged triage in vdf-lab `docs/procedures/quality-variant-triage.md` (classic-only compare
+  first, expensive passes on the reduced set).
+- Snapshot after the series: `C:\Tools\data\vdf-snapshots\20261120-122059` (3,841,606,253 B; includes 6 empty
+  `scan-inflight-*.txt`).
+- `Settings.json` is still in fill mode: pattern e+f, `AlwaysRetryFailedSampling` on, `RememberDeletedContent`
+  off. Before any deletion: `RememberDeletedContent` on. The GIF run and the triage compare set their own
+  patterns.
