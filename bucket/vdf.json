@@ -1,18 +1,18 @@
 {
-    "version": "4.1.20261223.0757",
+    "version": "4.2.20261228.1506",
     "description": "Video Duplicate Finder daily build (GUI + CLI). Data lives in C:\\Tools\\data\\vdf, outside Scoop.",
     "homepage": "https://github.com/0x90d/videoduplicatefinder",
     "license": "AGPL-3.0",
-    "notes": "Built from upstream commit b4b59ee. Data folder: C:\\Tools\\data\\vdf. CLI: use vdfdb (always passes --db). Never run 'vdf-cli db clean'.",
+    "notes": "Built from upstream commit 23833f7. Data folder: C:\\Tools\\data\\vdf. CLI: use vdfdb (always passes --db). Never run 'vdf-cli db clean'.",
     "architecture": {
         "64bit": {
             "url": [
-                "https://github.com/0x90d/videoduplicatefinder/releases/download/4.1.x/GUI-win-x64.zip",
-                "https://github.com/0x90d/videoduplicatefinder/releases/download/4.1.x/CLI-win-x64.zip"
+                "https://github.com/0x90d/videoduplicatefinder/releases/download/4.2.x/GUI-win-x64.zip",
+                "https://github.com/0x90d/videoduplicatefinder/releases/download/4.2.x/CLI-win-x64.zip"
             ],
             "hash": [
-                "a83ac645a107bc068d361b2de7ad25b558c63958cc8a52936898fb27c9a6b9ce",
-                "5510e85f643c46bbb8965510dce54ea66e95fe007e8281dfb17df2392e403d53"
+                "6924ec1c2f53e3afa813b274e5d54883372320813b9c4df612da1cc466539006",
+                "38f66b051ab3d5b37fa69434f9a959a66b1868d384d2ca8ccbdefa39862dd3cb"
             ]
         }
     },
@@ -34,22 +34,22 @@
         "bin"
     ],
     "checkver": {
-        "url": "https://api.github.com/repos/0x90d/videoduplicatefinder/releases/tags/4.1.x",
+        "url": "https://api.github.com/repos/0x90d/videoduplicatefinder/releases/tags/4.2.x",
         "regex": "(?s)\"name\":\\s*\"GUI-win-x64\\.zip\".*?\"updated_at\":\\s*\"(?<y>\\d{4})-(?<mo>\\d{2})-(?<d>\\d{2})T(?<h>\\d{2}):(?<mi>\\d{2}).*?Last build based on (?<commit>[0-9a-f]{7,40})",
-        "replace": "4.1.${y}${mo}${d}.${h}${mi}"
+        "replace": "4.2.${y}${mo}${d}.${h}${mi}"
     },
     "autoupdate": {
         "notes": "Built from upstream commit $matchCommit. Data folder: C:\\Tools\\data\\vdf. CLI: use vdfdb (always passes --db). Never run 'vdf-cli db clean'.",
         "architecture": {
             "64bit": {
                 "url": [
-                    "https://github.com/0x90d/videoduplicatefinder/releases/download/4.1.x/GUI-win-x64.zip",
-                    "https://github.com/0x90d/videoduplicatefinder/releases/download/4.1.x/CLI-win-x64.zip"
+                    "https://github.com/0x90d/videoduplicatefinder/releases/download/4.2.x/GUI-win-x64.zip",
+                    "https://github.com/0x90d/videoduplicatefinder/releases/download/4.2.x/CLI-win-x64.zip"
                 ]
             }
         },
         "hash": {
-            "url": "https://api.github.com/repos/0x90d/videoduplicatefinder/releases/tags/4.1.x",
+            "url": "https://api.github.com/repos/0x90d/videoduplicatefinder/releases/tags/4.2.x",
             "jsonpath": "$.assets[?(@.name == '$basename')].digest"
         }
     }

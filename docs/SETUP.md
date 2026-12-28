@@ -55,7 +55,7 @@ own command-line tool (CLI).
 
 | App | Decision |
 |---|---|
-| VDF daily build (main) | Own manifest, app name `vdf`. Installs **both** `GUI-win-x64.zip` and `CLI-win-x64.zip` from tag `4.1.x` into one version folder. Version label from the GUI asset's `updated_at` (format: builder's call). Hash from the GitHub API asset `digest` (sha256) so autoupdate never guesses. Note: the rolling build has not changed since 2026-10-09 (commit 4ab0e82); "daily" happens in bursts. |
+| VDF daily build (main) | Own manifest, app name `vdf`. Installs **both** `GUI-win-x64.zip` and `CLI-win-x64.zip` from tag `4.2.x` (`4.1.x` until 2026-12-28) into one version folder. Version label from the GUI asset's `updated_at` (format: builder's call). Hash from the GitHub API asset `digest` (sha256) so autoupdate never guesses. Note: the rolling build has not changed since 2026-10-09 (commit 4ab0e82); "daily" happens in bursts. |
 | VDF numbered releases | Not installed alongside (Claude's call). If ever needed, install as a separate app pointed at a **snapshot copy**, never the live data folder. Do not reuse hoilc/scoop-lemon's manifest: GUI only, its own persist folder, and a relative `CustomDatabaseFolder: "data"` that breaks from the CLI. |
 | LosslessCut | ScoopInstaller **Extras** `losslesscut` (current, 3.70.2). |
 | CloudCompare | **Manual for now (owner, 2026-11-07), outside Scoop.** Why: cloudcompare.org answered automated requests with 403 (bot protection), the beta file name carries no build number, Extras tracks stable only, and GitHub releases carry source only. Method below. |
