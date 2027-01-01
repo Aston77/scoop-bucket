@@ -1,9 +1,9 @@
 {
-    "version": "4.2.20261231.0936",
+    "version": "4.2.20261231.1924",
     "description": "Video Duplicate Finder daily build (GUI + CLI). Data lives in C:\\Tools\\data\\vdf, outside Scoop.",
     "homepage": "https://github.com/0x90d/videoduplicatefinder",
     "license": "AGPL-3.0",
-    "notes": "Built from upstream commit 4575829. Data folder: C:\\Tools\\data\\vdf. CLI: use vdfdb (always passes --db). Never run 'vdf-cli db clean'.",
+    "notes": "Built from upstream commit 423f2a6. Data folder: C:\\Tools\\data\\vdf. CLI: use vdfdb (always passes --db). Never run 'vdf-cli db clean'.",
     "architecture": {
         "64bit": {
             "url": [
@@ -11,8 +11,8 @@
                 "https://github.com/0x90d/videoduplicatefinder/releases/download/4.2.x/CLI-win-x64.zip"
             ],
             "hash": [
-                "86c65ee2f8fce5295d21edc0611928ea039dbdbd031a69125bcac7c1583b5dfc",
-                "8066fdc19e9be285aaefd1ce0807d8f46f9add2a19201394c7f1808fc6d9e2ad"
+                "93be88a84f9bd5f31e1d612f0b1a465f4c34cdee42e3f4c5d312a31373a35308",
+                "d1f87d701ba261e54cd41d2d4c50208284dbf418867ba0e806488c45853eafe6"
             ]
         }
     },
